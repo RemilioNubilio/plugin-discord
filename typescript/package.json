@@ -32,10 +32,10 @@
 		"clean": "rm -rf dist .turbo node_modules",
 		"test": "npx -y vitest@4.0.18 run --passWithNoTests",
 		"typecheck": "tsc --noEmit",
-		"lint": "bunx @biomejs/biome@2.4.2 check --write --unsafe .",
-		"lint:check": "bunx @biomejs/biome@2.4.2 check .",
-		"format": "bunx @biomejs/biome@2.4.2 format --write .",
-		"format:check": "bunx @biomejs/biome@2.4.2 format ."
+		"lint": "biome check --write --unsafe .",
+		"lint:check": "biome check .",
+		"format": "biome format --write .",
+		"format:check": "biome format ."
 	},
 	"dependencies": {
 		"@discordjs/opus": "^0.10.0",
@@ -54,7 +54,7 @@
 		"zod": "^4.3.6"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.3.11",
+		"@biomejs/biome": "2.4.2",
 		"@types/node": "^25.0.3",
 		"typescript": "^5.9.3",
 		"vitest": "^4.1.4"
