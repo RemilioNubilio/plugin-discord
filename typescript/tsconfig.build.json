@@ -9,5 +9,11 @@
 		"baseUrl": "."
 	},
 	"include": ["**/*.ts"],
-	"exclude": ["test/**", "**/__tests__/**", "**/*.test.ts", "**/*.spec.ts", "build.ts"]
+	"exclude": [
+		"test/**",
+		"**/__tests__/**",
+		"**/*.test.ts",
+		"**/*.spec.ts",
+		"build.ts"
+	]
 }
