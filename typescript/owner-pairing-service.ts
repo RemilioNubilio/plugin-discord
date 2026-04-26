@@ -1,14 +1,14 @@
 /**
  * DiscordOwnerPairingService
  *
- * Implements the connector side of the P3 owner-pairing flow for Discord:
+ * Implements the connector side of the owner-pairing flow for Discord:
  *   - `/milady-pair <code>` slash command: relays a 6-digit pair code to the
  *     backend `verifyOwnerBindFromConnector` service and reports the result.
  *   - `sendOwnerLoginDmLink({ externalId, link })`: called by the backend's
  *     `/api/auth/login/owner/dm-link/request` handler to DM a login link to
  *     the Discord user identified by their snowflake ID.
  *
- * Hard rules (per remote-auth-hardening-plan §P3):
+ * Hard rules:
  *   - Backend is the authority. The connector only relays; it never decides
  *     whether a binding succeeds.
  *   - Fail closed: if the backend service is unreachable, we reply with an
