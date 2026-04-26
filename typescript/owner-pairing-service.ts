@@ -303,14 +303,24 @@ export class DiscordOwnerPairingServiceImpl
 
 	static async start(runtime: IAgentRuntime): Promise<Service> {
 		const service = new DiscordOwnerPairingServiceImpl(runtime);
-		service.registerPairCommand(runtime);
-		logger.info(
-			{
-				src: "plugin:discord:owner-pairing",
-				agentId: runtime.agentId,
-			},
-			"DiscordOwnerPairingService started — /milady-pair command registered",
-		);
+		if (resolveVerifyService(runtime)) {
+			service.registerPairCommand(runtime);
+			logger.info(
+				{
+					src: "plugin:discord:owner-pairing",
+					agentId: runtime.agentId,
+				},
+				"DiscordOwnerPairingService started; /milady-pair command registered",
+			);
+		} else {
+			logger.info(
+				{
+					src: "plugin:discord:owner-pairing",
+					agentId: runtime.agentId,
+				},
+				"DiscordOwnerPairingService started without /milady-pair because OWNER_BIND_VERIFY is not registered",
+			);
+		}
 		return service;
 	}
 
