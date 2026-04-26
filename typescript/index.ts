@@ -20,6 +20,7 @@ import { summarize } from "./actions/summarizeConversation";
 import { transcribeMedia } from "./actions/transcribeMedia";
 import unpinMessage from "./actions/unpinMessage";
 import { printBanner } from "./banner";
+import { DiscordOwnerPairingServiceImpl } from "./owner-pairing-service";
 import { getPermissionValues } from "./permissions";
 import { channelStateProvider } from "./providers/channelState";
 import { guildInfoProvider } from "./providers/guildInfo";
@@ -32,7 +33,7 @@ const discordPlugin: Plugin = {
 	name: "discord",
 	description:
 		"Discord service plugin for integration with Discord servers and channels",
-	services: [DiscordService],
+	services: [DiscordService, DiscordOwnerPairingServiceImpl],
 	routes: discordSetupRoutes,
 	actions: [
 		chatWithAttachments,
@@ -265,6 +266,11 @@ export {
 	safeInteractionCall,
 	serializeCommandArgs,
 } from "./native-commands";
+export {
+	DISCORD_OWNER_PAIRING_SERVICE_TYPE,
+	type DiscordOwnerPairingService,
+	DiscordOwnerPairingServiceImpl,
+} from "./owner-pairing-service";
 export {
 	ELEVATED_PERMISSIONS,
 	hasElevatedPermissions,
