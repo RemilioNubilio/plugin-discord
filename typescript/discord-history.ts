@@ -361,31 +361,53 @@ export async function buildMemoryFromMessage(
 		attachments = processed?.attachments ?? [];
 	}
 
+	const entityName =
+		(message.member &&
+		"displayName" in message.member &&
+		typeof message.member.displayName === "string"
+			? message.member.displayName
+			: undefined) ??
+		("globalName" in message.author &&
+		typeof message.author.globalName === "string"
+			? message.author.globalName
+			: undefined) ??
+		message.author.username;
+	const discordServerId = (() => {
+		const messageChannelGuild =
+			"guild" in message.channel ? message.channel.guild : null;
+		return messageChannelGuild?.id || message.guild?.id || undefined;
+	})();
 	const metadata = {
-		type: "custom" as const,
-		entityName:
-			(message.member &&
-			"displayName" in message.member &&
-			typeof message.member.displayName === "string"
-				? message.member.displayName
-				: undefined) ??
-			("globalName" in message.author &&
-			typeof message.author.globalName === "string"
-				? message.author.globalName
-				: undefined) ??
-			message.author.username,
+		type: "message" as const,
+		source: "discord",
+		provider: "discord",
+		timestamp: message.createdTimestamp ?? Date.now(),
+		entityName,
 		entityUserName: message.author.username,
 		entityAvatarUrl: message.author.displayAvatarURL(),
 		fromBot: message.author.bot,
 		fromId: message.author.id,
 		sourceId: entityId,
+		chatType: channelType,
+		messageIdFull: message.id,
+		sender: {
+			id: message.author.id,
+			name: entityName,
+			username: message.author.username,
+		},
+		discord: {
+			id: message.author.id,
+			userId: message.author.id,
+			username: message.author.username,
+			userName: message.author.username,
+			name: entityName,
+			messageId: message.id,
+			channelId: message.channel.id,
+			guildId: discordServerId,
+		},
 		discordMessageId: message.id,
 		discordChannelId: message.channel.id,
-		discordServerId: (() => {
-			const messageChannelGuild =
-				"guild" in message.channel ? message.channel.guild : null;
-			return messageChannelGuild?.id || message.guild?.id || undefined;
-		})(),
+		discordServerId,
 		tags: [] as string[],
 		...(options?.extraMetadata ? options.extraMetadata : {}),
 	};
