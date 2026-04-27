@@ -544,6 +544,19 @@ export class MessageManager {
 				),
 			});
 
+			if (!this.discordSettings.autoReply) {
+				await this.persistInboundMemory(newMessage);
+				this.runtime.logger.debug(
+					{
+						src: "plugin:discord",
+						agentId: this.runtime.agentId,
+						channelId: message.channel.id,
+					},
+					"Auto-reply disabled (DISCORD_AUTO_REPLY=false); message ingested without response",
+				);
+				return;
+			}
+
 			if (ignoresOtherTarget) {
 				await this.persistInboundMemory(newMessage);
 				this.runtime.logger.debug(
