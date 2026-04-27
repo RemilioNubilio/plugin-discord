@@ -22,6 +22,7 @@ import { DISCORD_SERVICE_NAME } from "../constants";
 import { leaveChannelTemplate } from "../generated/prompts/typescript/prompts.js";
 import type { DiscordService } from "../service";
 import type { VoiceManager } from "../voice";
+import { terminalActionInteractionSemantics } from "./actionResultSemantics";
 
 /**
  * Get channel information from the user's request
@@ -195,6 +196,7 @@ export const leaveChannel: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		runtime: any,
 		message: any,

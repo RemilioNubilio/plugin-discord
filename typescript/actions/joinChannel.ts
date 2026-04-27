@@ -21,6 +21,10 @@ import { joinChannelTemplate } from "../generated/prompts/typescript/prompts.js"
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
 import type { VoiceManager } from "../voice";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 /**
  * Get channel information from the user's request
@@ -165,6 +169,7 @@ export const joinChannel: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		runtime: any,
 		message: any,
@@ -382,7 +387,11 @@ export const joinChannel: Action = {
 				if (callback) {
 					await callback?.(response);
 				}
-				return { success: true, text: response.text };
+				return {
+					success: true,
+					text: response.text,
+					data: terminalActionResultData(),
+				};
 			} else {
 				// Handle text channels
 				const textChannel = targetChannel as TextChannel;
@@ -399,6 +408,7 @@ export const joinChannel: Action = {
 					return {
 						success: true,
 						text: `Already listening to ${textChannel.name}`,
+						data: terminalActionResultData(),
 					};
 				}
 
@@ -415,7 +425,11 @@ export const joinChannel: Action = {
 					if (callback) {
 						await callback?.(response);
 					}
-					return { success: true, text: response.text };
+					return {
+						success: true,
+						text: response.text,
+						data: terminalActionResultData(),
+					};
 				} else {
 					if (callback) {
 						await callback?.({

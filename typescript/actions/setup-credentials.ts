@@ -15,6 +15,10 @@ import {
 import { ChannelType, type TextChannel } from "discord.js";
 import { DISCORD_SERVICE_NAME } from "../constants";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 export interface CredentialPreset {
 	name: string;
@@ -499,6 +503,7 @@ export const setupCredentials: Action = {
 		"Guide the user through setting up API credentials for supported third-party services, validate them when possible, and store them securely.",
 	descriptionCompressed:
 		"Guide credential setup for third-party services, validate and store securely.",
+	...terminalActionInteractionSemantics,
 	validate: async (_runtime, message) => {
 		if (message.content.source !== "discord") {
 			return false;
@@ -609,7 +614,11 @@ export const setupCredentials: Action = {
 				}
 			}
 
-			return { success: true, text: "Redirected credential setup to DMs" };
+			return {
+				success: true,
+				text: "Redirected credential setup to DMs",
+				data: terminalActionResultData(),
+			};
 		}
 
 		if (activeSessions.has(userId)) {
@@ -653,7 +662,11 @@ export const setupCredentials: Action = {
 						source: "discord",
 					});
 				}
-				return { success: true, text: "Collecting next credential field" };
+				return {
+					success: true,
+					text: "Collecting next credential field",
+					data: terminalActionResultData(),
+				};
 			}
 
 			if (callback) {
@@ -679,7 +692,11 @@ export const setupCredentials: Action = {
 						source: "discord",
 					});
 				}
-				return { success: true, text: "Credentials stored" };
+				return {
+					success: true,
+					text: "Credentials stored",
+					data: terminalActionResultData(),
+				};
 			}
 
 			activeSessions.delete(userId);
@@ -730,7 +747,11 @@ export const setupCredentials: Action = {
 					source: "discord",
 				});
 			}
-			return { success: true, text: `Started ${preset.displayName} setup` };
+			return {
+				success: true,
+				text: `Started ${preset.displayName} setup`,
+				data: terminalActionResultData(),
+			};
 		}
 
 		const serviceName = text.toLowerCase().trim();
@@ -768,7 +789,11 @@ export const setupCredentials: Action = {
 					source: "discord",
 				});
 			}
-			return { success: true, text: `Started ${preset.displayName} setup` };
+			return {
+				success: true,
+				text: `Started ${preset.displayName} setup`,
+				data: terminalActionResultData(),
+			};
 		}
 
 		if (callback) {
@@ -777,7 +802,11 @@ export const setupCredentials: Action = {
 				source: "discord",
 			});
 		}
-		return { success: true, text: "Showed credential setup service list" };
+		return {
+			success: true,
+			text: "Showed credential setup service list",
+			data: terminalActionResultData(),
+		};
 	},
 	examples: [
 		[

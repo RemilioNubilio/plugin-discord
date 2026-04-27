@@ -14,6 +14,10 @@ import {
 import type { Message, TextChannel } from "discord.js";
 import { DISCORD_SERVICE_NAME } from "../constants";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 const editMessageTemplate = `You are helping to extract edit message parameters.
 
@@ -52,6 +56,7 @@ const editMessage: Action = {
 	],
 	description: "Edit an existing message in a Discord channel",
 	descriptionCompressed: "Edit existing Discord message.",
+	...terminalActionInteractionSemantics,
 
 	validate: async (
 		_runtime: IAgentRuntime,
@@ -188,11 +193,11 @@ const editMessage: Action = {
 
 			return {
 				success: true,
-				data: {
+				data: terminalActionResultData({
 					messageId: editParams.messageId,
 					channelId: channel.id,
 					newText: editParams.newText,
-				},
+				}),
 			};
 		} catch (error) {
 			const errorMessage =

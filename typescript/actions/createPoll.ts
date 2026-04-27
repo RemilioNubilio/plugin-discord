@@ -18,6 +18,10 @@ import { DISCORD_SERVICE_NAME } from "../constants";
 import { createPollTemplate } from "../generated/prompts/typescript/prompts.js";
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 const getPollInfo = async (
 	runtime: IAgentRuntime,
@@ -66,6 +70,7 @@ export const createPoll: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		runtime: any,
 		message: any,
@@ -244,7 +249,11 @@ export const createPoll: Action = {
 			if (callback) {
 				await callback?.(response);
 			}
-			return { success: true, text: response.text };
+			return {
+				success: true,
+				text: response.text,
+				data: terminalActionResultData(),
+			};
 		} catch (error) {
 			runtime.logger.error(
 				{

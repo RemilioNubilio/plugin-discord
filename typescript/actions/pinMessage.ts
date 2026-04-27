@@ -21,6 +21,7 @@ import { DISCORD_SERVICE_NAME } from "../constants";
 import { pinMessageTemplate } from "../generated/prompts/typescript/prompts.js";
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
+import { terminalActionInteractionSemantics } from "./actionResultSemantics";
 
 const getMessageRef = async (
 	runtime: IAgentRuntime,
@@ -56,6 +57,7 @@ export const pinMessage: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		runtime: any,
 		message: any,

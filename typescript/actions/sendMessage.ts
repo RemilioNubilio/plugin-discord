@@ -16,6 +16,10 @@ import type { TextChannel } from "discord.js";
 import { DISCORD_SERVICE_NAME } from "../constants";
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 const sendMessageTemplate = `You are helping to extract send message parameters.
 
@@ -43,6 +47,7 @@ export const sendMessage: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		_runtime: IAgentRuntime,
 		message: Memory,
@@ -174,10 +179,10 @@ export const sendMessage: Action = {
 
 			return {
 				success: true,
-				data: {
+				data: terminalActionResultData({
 					messageId: sentMessage.id,
 					channelId: targetChannelId,
-				},
+				}),
 			};
 		} catch (error) {
 			runtime.logger.error(

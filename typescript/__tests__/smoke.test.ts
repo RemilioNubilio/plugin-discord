@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+type ActionInteractionSemantics = {
+	suppressPostActionContinuation?: boolean;
+	suppressActionResultClipboard?: boolean;
+};
+
 describe("@elizaos/plugin-discord", () => {
 	it("exports the plugin as default", { timeout: 60_000 }, async () => {
 		const mod = await import("../index.ts");
@@ -74,6 +79,61 @@ describe("@elizaos/plugin-discord", () => {
 			expect(actionNames).toContain("SEND_DM");
 			expect(actionNames).toContain("JOIN_CHANNEL");
 			expect(actionNames).toContain("LEAVE_CHANNEL");
+		});
+
+		it("marks terminal side-effect actions as turn-owning and non-copyable", async () => {
+			const { default: plugin } = await import("../index.ts");
+			const actions = new Map(
+				plugin.actions?.map((action) => [action.name, action]),
+			);
+			const terminalActions = [
+				"SEND_MESSAGE",
+				"SEND_DM",
+				"CREATE_POLL",
+				"REACT_TO_MESSAGE",
+				"PIN_MESSAGE",
+				"UNPIN_MESSAGE",
+				"EDIT_MESSAGE",
+				"DELETE_MESSAGE",
+				"JOIN_CHANNEL",
+				"LEAVE_CHANNEL",
+				"SETUP_CREDENTIALS",
+			];
+
+			for (const actionName of terminalActions) {
+				const action = actions.get(actionName) as
+					| ActionInteractionSemantics
+					| undefined;
+				expect(action, `${actionName} should be registered`).toBeDefined();
+				expect(action?.suppressPostActionContinuation).toBe(true);
+				expect(action?.suppressActionResultClipboard).toBe(true);
+			}
+		});
+
+		it("keeps informational actions copyable by the runtime finalizer", async () => {
+			const { default: plugin } = await import("../index.ts");
+			const actions = new Map(
+				plugin.actions?.map((action) => [action.name, action]),
+			);
+			const informationalActions = [
+				"READ_CHANNEL",
+				"SEARCH_MESSAGES",
+				"LIST_CHANNELS",
+				"GET_USER_INFO",
+				"SERVER_INFO",
+				"SUMMARIZE_CONVERSATION",
+				"TRANSCRIBE_MEDIA",
+				"DOWNLOAD_MEDIA",
+				"CHAT_WITH_ATTACHMENTS",
+			];
+
+			for (const actionName of informationalActions) {
+				const action = actions.get(actionName) as
+					| ActionInteractionSemantics
+					| undefined;
+				expect(action, `${actionName} should be registered`).toBeDefined();
+				expect(action?.suppressActionResultClipboard).not.toBe(true);
+			}
 		});
 	});
 

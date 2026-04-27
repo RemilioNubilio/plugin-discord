@@ -17,6 +17,7 @@ import { DISCORD_SERVICE_NAME } from "../constants";
 import { reactToMessageTemplate } from "../generated/prompts/typescript/prompts.js";
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
+import { terminalActionInteractionSemantics } from "./actionResultSemantics";
 
 /**
  * Extracts emoji tokens from a string in the order they appear.
@@ -127,6 +128,7 @@ export const reactToMessage: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		runtime: any,
 		message: any,

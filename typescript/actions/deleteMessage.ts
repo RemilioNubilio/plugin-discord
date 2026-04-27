@@ -14,6 +14,10 @@ import {
 import type { Message, TextChannel } from "discord.js";
 import { DISCORD_SERVICE_NAME } from "../constants";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 const deleteMessageTemplate = `You are helping to extract delete message parameters.
 
@@ -44,6 +48,7 @@ const deleteMessage: Action = {
 	similes: ["REMOVE_MESSAGE", "UNSEND_MESSAGE", "DELETE_DISCORD_MESSAGE"],
 	description: "Delete a message from a Discord channel",
 	descriptionCompressed: "Delete Discord channel message.",
+	...terminalActionInteractionSemantics,
 
 	validate: async (
 		_runtime: IAgentRuntime,
@@ -180,10 +185,10 @@ const deleteMessage: Action = {
 
 			return {
 				success: true,
-				data: {
+				data: terminalActionResultData({
 					messageId: deleteParams.messageId,
 					channelId: channel.id,
-				},
+				}),
 			};
 		} catch (error) {
 			const errorMessage =

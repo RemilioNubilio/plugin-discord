@@ -21,6 +21,10 @@ import { DISCORD_SERVICE_NAME } from "../constants";
 import { unpinMessageTemplate } from "../generated/prompts/typescript/prompts.js";
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 const getMessageRef = async (
 	runtime: IAgentRuntime,
@@ -56,6 +60,7 @@ export const unpinMessage: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		runtime: any,
 		message: any,
@@ -209,7 +214,11 @@ export const unpinMessage: Action = {
 						source: "discord",
 					});
 				}
-				return { success: true, text: "No pinned messages in channel" };
+				return {
+					success: true,
+					text: "No pinned messages in channel",
+					data: terminalActionResultData(),
+				};
 			}
 
 			// Find the target message
@@ -265,7 +274,11 @@ export const unpinMessage: Action = {
 				if (callback) {
 					await callback?.(response);
 				}
-				return { success: true, text: response.text };
+				return {
+					success: true,
+					text: response.text,
+					data: terminalActionResultData(),
+				};
 			} catch (error) {
 				runtime.logger.error(
 					{

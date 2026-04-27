@@ -18,6 +18,10 @@ import { DISCORD_SERVICE_NAME } from "../constants";
 import { sendDmTemplate } from "../generated/prompts/typescript/prompts.js";
 import { requireActionSpec } from "../generated/specs/spec-helpers";
 import type { DiscordService } from "../service";
+import {
+	terminalActionInteractionSemantics,
+	terminalActionResultData,
+} from "./actionResultSemantics";
 
 /**
  * Get DM information from the user's request
@@ -134,6 +138,7 @@ export const sendDM: Action = {
 	similes: spec.similes ? [...spec.similes] : [],
 	description: spec.description,
 	descriptionCompressed: spec.descriptionCompressed,
+	...terminalActionInteractionSemantics,
 	validate: async (
 		_runtime: IAgentRuntime,
 		message: Memory,
@@ -235,7 +240,11 @@ export const sendDM: Action = {
 			if (callback) {
 				await callback?.(response);
 			}
-			return { success: true, text: response.text };
+			return {
+				success: true,
+				text: response.text,
+				data: terminalActionResultData(),
+			};
 		} catch (error) {
 			runtime.logger.error(
 				{
