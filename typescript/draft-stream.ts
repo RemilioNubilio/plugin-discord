@@ -44,10 +44,11 @@ export function createDraftStreamController(
 	const warn = options.warn ?? (() => {});
 
 	let channel: TextChannel | null = null;
-	let draftMessage: DiscordMessage | null = null;
 	let draftReplyToMessageId: string | undefined;
 	let draftReplyToMode: DraftReplyToMode = "first";
 	let lastSentText = "";
+	let lastSentMessage: DiscordMessage | null = null;
+	const sentMessages: DiscordMessage[] = [];
 	let pendingText: string | null = null;
 	let throttleTimer: ReturnType<typeof setTimeout> | null = null;
 	let started = false;
@@ -60,7 +61,7 @@ export function createDraftStreamController(
 		}
 	};
 
-	const sendOrEdit = async (text: string): Promise<boolean> => {
+	const sendSnapshot = async (text: string): Promise<boolean> => {
 		if (done || !channel) {
 			return false;
 		}
@@ -79,28 +80,22 @@ export function createDraftStreamController(
 		}
 
 		try {
-			if (draftMessage) {
-				await draftMessage.edit({ content: displayText });
-			} else {
-				warn(
-					"draft-stream: sendOrEdit called before start, sending new message",
-				);
-				draftMessage = await channel.send({ content: displayText });
-			}
+			const sent = await channel.send({
+				content: displayText,
+				...(draftReplyToMessageId && draftReplyToMode !== "off"
+					? {
+							reply: { messageReference: draftReplyToMessageId },
+						}
+					: {}),
+			});
+			lastSentMessage = sent;
+			sentMessages.push(sent);
 			lastSentText = displayText;
 			return true;
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
-			if (
-				errorMessage.includes("Unknown Message") ||
-				errorMessage.includes("10008")
-			) {
-				warn("draft-stream: message was deleted externally, stopping");
-				done = true;
-				return false;
-			}
-			warn(`draft-stream: edit failed: ${errorMessage}`);
+			warn(`draft-stream: send failed: ${errorMessage}`);
 			return false;
 		}
 	};
@@ -110,7 +105,7 @@ export function createDraftStreamController(
 		if (pendingText !== null) {
 			const text = pendingText;
 			pendingText = null;
-			await sendOrEdit(text);
+			await sendSnapshot(text);
 		}
 	};
 
@@ -131,46 +126,22 @@ export function createDraftStreamController(
 	): Promise<DiscordMessage | null> => {
 		if (started) {
 			warn("draft-stream: start() called twice, ignoring");
-			return draftMessage;
+			return lastSentMessage;
 		}
 		started = true;
 		channel = nextChannel;
 		draftReplyToMessageId = replyToMessageId;
 		draftReplyToMode = replyToMode;
 
-		try {
-			const sendOptions: {
-				content: string;
-				reply?: { messageReference: string };
-			} = { content: "..." };
-			if (replyToMessageId && replyToMode !== "off") {
-				sendOptions.reply = { messageReference: replyToMessageId };
-			}
-
-			draftMessage = await nextChannel.send(sendOptions);
-			lastSentText = "...";
-			log(
-				`draft-stream: started (messageId=${draftMessage.id}, throttle=${throttleMs}ms)`,
-			);
-			return draftMessage;
-		} catch (error) {
-			const errorMessage =
-				error instanceof Error ? error.message : String(error);
-			warn(`draft-stream: failed to send initial message: ${errorMessage}`);
-			done = true;
-			return null;
-		}
+		log(`draft-stream: started (append-only, throttle=${throttleMs}ms)`);
+		return null;
 	};
 
 	const update = (text: string) => {
 		if (done || !started) {
 			return;
 		}
-		if (
-			draftMessage &&
-			lastSentText === "..." &&
-			text.length < minInitialChars
-		) {
+		if (!lastSentMessage && text.length < minInitialChars) {
 			return;
 		}
 		scheduleUpdate(text);
@@ -178,13 +149,13 @@ export function createDraftStreamController(
 
 	const finalize = async (text: string): Promise<DiscordMessage[]> => {
 		if (done) {
-			return draftMessage ? [draftMessage] : [];
+			return sentMessages;
 		}
 
 		clearThrottle();
 		pendingText = null;
 
-		if (!started || !draftMessage) {
+		if (!started) {
 			warn("draft-stream: finalize called before start");
 			done = true;
 			return [];
@@ -192,20 +163,15 @@ export function createDraftStreamController(
 
 		const trimmed = text.trimEnd();
 		if (!trimmed) {
-			try {
-				await draftMessage.delete();
-			} catch {
-				// Ignore failed placeholder cleanup.
-			}
 			done = true;
 			return [];
 		}
 
 		if (trimmed.length <= maxChars) {
-			await sendOrEdit(trimmed);
+			await sendSnapshot(trimmed);
 			done = true;
 			log("draft-stream: finalized (single message)");
-			return [draftMessage];
+			return sentMessages;
 		}
 
 		const chunkConfig = {
@@ -220,9 +186,8 @@ export function createDraftStreamController(
 		const firstChunk = trimmed.slice(0, breakPoint).trimEnd();
 		let remaining = trimmed.slice(breakPoint).trimStart();
 
-		await sendOrEdit(firstChunk);
+		await sendSnapshot(firstChunk);
 
-		const allMessages: DiscordMessage[] = [draftMessage];
 		while (remaining.length > 0 && channel) {
 			const nextBreak = findBreakPoint(
 				remaining,
@@ -243,7 +208,8 @@ export function createDraftStreamController(
 							}
 						: {}),
 				});
-				allMessages.push(overflowMessage);
+				lastSentMessage = overflowMessage;
+				sentMessages.push(overflowMessage);
 			} catch (error) {
 				warn(
 					`draft-stream: overflow send failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -254,7 +220,7 @@ export function createDraftStreamController(
 
 		done = true;
 		log("draft-stream: finalized (multi-message)");
-		return allMessages;
+		return sentMessages;
 	};
 
 	const abort = async (reason?: string): Promise<void> => {
@@ -265,7 +231,7 @@ export function createDraftStreamController(
 		clearThrottle();
 		pendingText = null;
 
-		if (!draftMessage) {
+		if (!channel) {
 			return;
 		}
 
@@ -273,13 +239,11 @@ export function createDraftStreamController(
 			? `⚠️ ${reason}`
 			: "⚠️ Response generation was interrupted.";
 		try {
-			await draftMessage.edit({ content: errorText });
-		} catch {
-			try {
-				await draftMessage.delete();
-			} catch {
-				// Give up.
-			}
+			await channel.send({ content: errorText });
+		} catch (error) {
+			warn(
+				`draft-stream: abort send failed: ${error instanceof Error ? error.message : String(error)}`,
+			);
 		}
 
 		log("draft-stream: aborted");
@@ -290,7 +254,7 @@ export function createDraftStreamController(
 		update,
 		finalize,
 		abort,
-		messageId: () => draftMessage?.id,
+		messageId: () => lastSentMessage?.id,
 		isStarted: () => started,
 		isDone: () => done,
 	};

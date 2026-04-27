@@ -650,13 +650,6 @@ export class MessageManager {
 			statusReactions?.setQueued();
 			statusReactions?.setThinking();
 
-			// Track the first text reply so subsequent callbacks (e.g.
-			// post-action continuation) edit it in place instead of posting
-			// a second message.  This mirrors the dashboard SSE
-			// `replaceCallbackText` pattern and prevents the "two contradictory
-			// replies" symptom observed in Discord.
-			let previousReplyMessage: DiscordMessage | null = null;
-
 			const callback: HandlerCallback = async (content: Content) => {
 				try {
 					// target is set but not addressed to us handling
@@ -727,60 +720,6 @@ export class MessageManager {
 									new AttachmentBuilder(media.url, { name: fileName }),
 								);
 							}
-						}
-					}
-
-					// ── Replace-in-place: edit previous reply ────────────────
-					// When the runtime calls the callback again with new text
-					// (post-action continuation, progressive action updates)
-					// edit the already-sent Discord message instead of posting a
-					// second one.  This mirrors the dashboard SSE
-					// `replaceCallbackText` pattern.
-					//
-					// Constraints:
-					// - Only applies when the new content is text-only (no files),
-					//   since Discord edits cannot add attachments.
-					// - Only applies when the new text fits in a single Discord
-					//   message (≤2000 chars).  If the continuation is longer we
-					//   fall through and send fresh chunked messages so content
-					//   is not silently truncated.
-					// - Draft-stream replies are excluded because they may span
-					//   multiple messages and their lifecycle is managed
-					//   separately.
-					const canEditInPlace =
-						previousReplyMessage &&
-						hasText &&
-						files.length === 0 &&
-						textContent.length <= 2000 &&
-						!draftStream?.isStarted();
-					if (canEditInPlace) {
-						try {
-							await previousReplyMessage.edit({ content: textContent });
-						} catch (editError) {
-							this.runtime.logger.warn(
-								{
-									src: "plugin:discord",
-									agentId: this.runtime.agentId,
-									messageId: previousReplyMessage.id,
-									error:
-										editError instanceof Error
-											? editError.message
-											: String(editError),
-								},
-								"Failed to edit previous reply; sending as new message instead",
-							);
-							previousReplyMessage = null;
-							// fall through to send as new message below
-						}
-
-						if (previousReplyMessage) {
-							// No separate memory creation needed here — the
-							// runtime's post-action continuation already persists
-							// its own response memory before invoking this callback.
-							responseEmitted = true;
-							typingController.stop();
-							statusReactions?.setDone();
-							return [];
 						}
 					}
 
@@ -900,14 +839,6 @@ export class MessageManager {
 					responseEmitted = memories.length > 0;
 					typingController.stop();
 					statusReactions?.setDone();
-
-					// Track the first text-bearing reply for replace-in-place.
-					// Only track single-message replies — chunked responses
-					// (messages.length > 1) can't be atomically edited, so
-					// subsequent callbacks should fall through to send fresh.
-					if (hasText && !previousReplyMessage && messages.length === 1) {
-						previousReplyMessage = messages[0];
-					}
 
 					return memories;
 				} catch (error) {
