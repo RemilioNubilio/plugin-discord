@@ -7,6 +7,7 @@ import {
 	type HandlerCallback,
 	type IAgentRuntime,
 	isInAllowlist,
+	lifeOpsPassiveConnectorsEnabled,
 	type Media,
 	type Memory,
 	type Service,
@@ -544,7 +545,10 @@ export class MessageManager {
 				),
 			});
 
-			if (!this.discordSettings.autoReply) {
+			if (
+				!this.discordSettings.autoReply ||
+				lifeOpsPassiveConnectorsEnabled(this.runtime)
+			) {
 				await this.persistInboundMemory(newMessage);
 				this.runtime.logger.debug(
 					{
@@ -552,7 +556,7 @@ export class MessageManager {
 						agentId: this.runtime.agentId,
 						channelId: message.channel.id,
 					},
-					"Auto-reply disabled (DISCORD_AUTO_REPLY=false); message ingested without response",
+					"Auto-reply disabled; message ingested without response",
 				);
 				return;
 			}
