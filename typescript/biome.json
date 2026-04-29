@@ -6,7 +6,6 @@
 			"__tests__/**",
 			"actions/**",
 			"providers/**",
-			"generated/**",
 			"*.ts",
 			"*.json",
 			"vitest.config.ts"
