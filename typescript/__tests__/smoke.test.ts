@@ -1,48 +1,51 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 type ActionInteractionSemantics = {
 	suppressPostActionContinuation?: boolean;
 	suppressActionResultClipboard?: boolean;
 };
 
+type DiscordPluginModule = typeof import("../index.ts");
+
+let mod: DiscordPluginModule;
+let plugin: DiscordPluginModule["default"];
+
+beforeAll(async () => {
+	mod = await import("../index.ts");
+	plugin = mod.default;
+}, 120_000);
+
 describe("@elizaos/plugin-discord", () => {
-	it("exports the plugin as default", { timeout: 60_000 }, async () => {
-		const mod = await import("../index.ts");
+	it("exports the plugin as default", () => {
 		expect(mod.default).toBeDefined();
 		expect(typeof mod.default).toBe("object");
 	});
 
 	describe("plugin registration contract", () => {
-		it("has a name", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has a name", () => {
 			expect(typeof plugin.name).toBe("string");
 			expect(plugin.name).toBe("discord");
 		});
 
-		it("has a description", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has a description", () => {
 			expect(typeof plugin.description).toBe("string");
 			expect(plugin.description.length).toBeGreaterThan(0);
 		});
 
-		it("has an init function", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has an init function", () => {
 			expect(typeof plugin.init).toBe("function");
 		});
 
-		it("has services array with DiscordService", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has services array with DiscordService", () => {
 			expect(Array.isArray(plugin.services)).toBe(true);
 			expect(plugin.services?.length).toBeGreaterThan(0);
 		});
 
-		it("has routes array", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has routes array", () => {
 			expect(Array.isArray(plugin.routes)).toBe(true);
 		});
 
-		it("has actions array with well-formed actions", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has actions array with well-formed actions", () => {
 			expect(Array.isArray(plugin.actions)).toBe(true);
 			const actions = plugin.actions ?? [];
 			expect(actions.length).toBeGreaterThan(0);
@@ -56,8 +59,7 @@ describe("@elizaos/plugin-discord", () => {
 			}
 		});
 
-		it("has providers array with well-formed providers", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has providers array with well-formed providers", () => {
 			expect(Array.isArray(plugin.providers)).toBe(true);
 			const providers = plugin.providers ?? [];
 			expect(providers.length).toBeGreaterThan(0);
@@ -67,13 +69,11 @@ describe("@elizaos/plugin-discord", () => {
 			}
 		});
 
-		it("has tests array", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("has tests array", () => {
 			expect(Array.isArray(plugin.tests)).toBe(true);
 		});
 
-		it("includes expected action names", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("includes expected action names", () => {
 			const actionNames = plugin.actions?.map((a) => a.name);
 			expect(actionNames).toContain("SEND_MESSAGE");
 			expect(actionNames).toContain("SEND_DM");
@@ -81,8 +81,7 @@ describe("@elizaos/plugin-discord", () => {
 			expect(actionNames).toContain("LEAVE_CHANNEL");
 		});
 
-		it("marks terminal side-effect actions as turn-owning and non-copyable", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("marks terminal side-effect actions as turn-owning and non-copyable", () => {
 			const actions = new Map(
 				plugin.actions?.map((action) => [action.name, action]),
 			);
@@ -110,8 +109,7 @@ describe("@elizaos/plugin-discord", () => {
 			}
 		});
 
-		it("keeps informational actions copyable by the runtime finalizer", async () => {
-			const { default: plugin } = await import("../index.ts");
+		it("keeps informational actions copyable by the runtime finalizer", () => {
 			const actions = new Map(
 				plugin.actions?.map((action) => [action.name, action]),
 			);
@@ -138,38 +136,32 @@ describe("@elizaos/plugin-discord", () => {
 	});
 
 	describe("named exports", () => {
-		it("exports DiscordService", async () => {
-			const mod = await import("../index.ts");
+		it("exports DiscordService", () => {
 			expect(mod.DiscordService).toBeDefined();
 		});
 
-		it("exports DISCORD_SERVICE_NAME constant", async () => {
-			const mod = await import("../index.ts");
+		it("exports DISCORD_SERVICE_NAME constant", () => {
 			expect(typeof mod.DISCORD_SERVICE_NAME).toBe("string");
 		});
 
-		it("exports permission utilities", async () => {
-			const mod = await import("../index.ts");
+		it("exports permission utilities", () => {
 			expect(typeof mod.getPermissionValues).toBe("function");
 			expect(typeof mod.generateInviteUrl).toBe("function");
 		});
 
-		it("exports messaging utilities", async () => {
-			const mod = await import("../index.ts");
+		it("exports messaging utilities", () => {
 			expect(typeof mod.escapeDiscordMarkdown).toBe("function");
 			expect(typeof mod.chunkDiscordText).toBe("function");
 			expect(typeof mod.truncateText).toBe("function");
 			expect(typeof mod.stripDiscordFormatting).toBe("function");
 		});
 
-		it("exports allowlist utilities", async () => {
-			const mod = await import("../index.ts");
+		it("exports allowlist utilities", () => {
 			expect(typeof mod.normalizeDiscordAllowList).toBe("function");
 			expect(typeof mod.validateMessageAllowed).toBe("function");
 		});
 
-		it("exports account management utilities", async () => {
-			const mod = await import("../index.ts");
+		it("exports account management utilities", () => {
 			expect(typeof mod.resolveDiscordToken).toBe("function");
 			expect(typeof mod.normalizeAccountId).toBe("function");
 			expect(typeof mod.isMultiAccountEnabled).toBe("function");
