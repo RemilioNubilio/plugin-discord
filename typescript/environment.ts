@@ -178,6 +178,13 @@ export function getDiscordSettings(runtime: IAgentRuntime): DiscordSettings {
 			undefined,
 			(value: string) => value.trim(),
 		),
+
+		autoReply: resolveSetting(
+			"DISCORD_AUTO_REPLY",
+			characterSettings.autoReply,
+			false,
+			parseBooleanFromText,
+		),
 	};
 }
 

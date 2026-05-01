@@ -121,22 +121,28 @@ function getConnectorConfig(
 }
 
 // ── GET /api/discord-local/status ──────────────────────────────────
+function getUnregisteredStatus() {
+	return {
+		available: false,
+		connected: false,
+		authenticated: false,
+		currentUser: null,
+		subscribedChannelIds: [],
+		configuredChannelIds: [],
+		scopes: [],
+		lastError: "discord-local service not registered",
+		ipcPath: null,
+		reason: "discord-local service not registered",
+	};
+}
+
 async function handleStatus(
 	_req: RouteRequest,
 	res: RouteResponse,
 	runtime: IAgentRuntime,
 ): Promise<void> {
 	const service = resolveService(runtime);
-	res.status(200).json(
-		service
-			? service.getStatus()
-			: {
-					available: false,
-					connected: false,
-					authenticated: false,
-					reason: "discord-local service not registered",
-				},
-	);
+	res.status(200).json(service ? service.getStatus() : getUnregisteredStatus());
 }
 
 // ── POST /api/discord-local/authorize ──────────────────────────────

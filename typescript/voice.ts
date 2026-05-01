@@ -1251,6 +1251,22 @@ export class VoiceManager extends EventEmitter {
 				}
 			};
 
+			// Voice messages follow the same default-off auto-reply policy as
+			// text messages: ingestion happens via the memory created above,
+			// but the agent only generates a spoken reply when DISCORD_AUTO_REPLY
+			// is explicitly enabled.
+			const voiceAutoReplyRaw = this.runtime.getSetting("DISCORD_AUTO_REPLY");
+			const voiceAutoReply =
+				voiceAutoReplyRaw === true || voiceAutoReplyRaw === "true";
+
+			if (!voiceAutoReply) {
+				this.runtime.logger.debug(
+					{ src: "plugin:discord:voice", agentId: this.runtime.agentId },
+					"Auto-reply disabled (DISCORD_AUTO_REPLY=false); voice message ingested without response",
+				);
+				return;
+			}
+
 			// Process voice message - try messageService first (newer core), fall back to events (older core)
 			const messageService = getMessageService(this.runtime);
 			if (messageService) {

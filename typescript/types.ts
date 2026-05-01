@@ -261,6 +261,13 @@ export interface DiscordSettings {
 	profileName?: string;
 	/** Optional avatar source (https URL, data URI, or local file path). */
 	profileAvatar?: string;
+	/**
+	 * When false (default), inbound messages are ingested into memory but the
+	 * agent does NOT auto-generate a reply. Sends only happen when the user
+	 * explicitly dispatches via LifeOps or chat command. Opt in by setting
+	 * DISCORD_AUTO_REPLY=true.
+	 */
+	autoReply?: boolean;
 }
 
 export interface ChannelSpiderState {
