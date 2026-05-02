@@ -934,7 +934,11 @@ export class MessageManager {
 							{ src: "plugin:discord", agentId: this.runtime.agentId },
 							"Using messageService API",
 						);
-						await messageService.handleMessage(this.runtime, newMessage, callback);
+						await messageService.handleMessage(
+							this.runtime,
+							newMessage,
+							callback,
+						);
 					} else if (messagingAPI?.handleMessage) {
 						this.runtime.logger.debug(
 							{ src: "plugin:discord", agentId: this.runtime.agentId },
