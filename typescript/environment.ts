@@ -43,6 +43,7 @@ export const DISCORD_DEFAULTS = {
 		| "disabled",
 	ALLOW_FROM: getEnvArray("DISCORD_ALLOW_FROM", []),
 	SYNC_PROFILE: getEnvBoolean("DISCORD_SYNC_PROFILE", true),
+	AUTO_REPLY: getEnvBoolean("DISCORD_AUTO_REPLY", false),
 } as const;
 
 export const discordEnvSchema = z.object({
@@ -182,7 +183,7 @@ export function getDiscordSettings(runtime: IAgentRuntime): DiscordSettings {
 		autoReply: resolveSetting(
 			"DISCORD_AUTO_REPLY",
 			characterSettings.autoReply,
-			false,
+			DISCORD_DEFAULTS.AUTO_REPLY,
 			parseBooleanFromText,
 		),
 	};
